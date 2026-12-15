@@ -2,6 +2,7 @@ services:
   - type: web
     name: azontwe-api
     runtime: node
+    plan: free
     buildCommand: npm ci
     startCommand: npm run start --workspace=apps/api
     healthCheckPath: /health
