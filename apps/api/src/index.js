@@ -1,13 +1,24 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { initDb, User, Profil } from "./db.js";
 
-const SECRET = process.env.JWT_SECRET || "secret-de-dev-a-changer";
+const production = process.env.NODE_ENV === "production";
+const SECRET = process.env.JWT_SECRET || (production ? "" : "secret-de-dev-a-changer");
+if (production && SECRET.length < 32) {
+  throw new Error("En production, définis JWT_SECRET avec une valeur aléatoire d au moins 32 caractères.");
+}
+if (production && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD)) {
+  throw new Error("En production, définis ADMIN_EMAIL et ADMIN_PASSWORD.");
+}
 const app = express();
-app.use(cors());
+const webOrigins = (process.env.WEB_ORIGIN || "").split(",").map((origin) => origin.trim()).filter(Boolean);
+app.use(cors({ origin: webOrigins.length ? webOrigins : !production }));
 app.use(express.json({ limit: "8mb" }));
+
+app.get("/health", (req, res) => res.json({ status: "ok" }));
 
 const h = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const token = (u) => jwt.sign({ id: u.id }, SECRET, { expiresIn: "7d" });

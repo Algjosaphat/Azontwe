@@ -1,5 +1,12 @@
 import { reactive } from "vue";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+export function apiUrl(url) {
+  if (/^(?:data:|https?:\/\/)/i.test(url)) return url;
+  return API_BASE + (url.startsWith("/") ? url : "/" + url);
+}
+
 export const session = reactive({
   token: localStorage.getItem("token") || "",
   nom: localStorage.getItem("nom") || "",
@@ -21,7 +28,7 @@ export function deconnecter() {
 export async function api(url, { method = "GET", body } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (session.token) headers.Authorization = `Bearer ${session.token}`;
-  const r = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(apiUrl(url), { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && session.token) deconnecter();
   if (!r.ok) throw new Error(data.message || "Une erreur est survenue.");
